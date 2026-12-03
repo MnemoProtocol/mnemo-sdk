@@ -25,7 +25,7 @@ from mnemo_sdk.types import (
     VerifySignals,
 )
 
-_SDK_VERSION = "3.1.4"
+_SDK_VERSION = "3.2.0"
 _USER_AGENT = f"mnemo-protocol/{_SDK_VERSION} python"
 
 # Longest Retry-After the client will sleep through on its own. A longer wait

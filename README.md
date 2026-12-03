@@ -2,7 +2,7 @@
 
 **Official Python client for the Mnemo API (`https://api.trymnemo.com`): watermark embedding vectors, then check whether a vector resolves to an object registered to your own Mnemo account.**
 
-**Identity:** Mnemo here is the embedding-vector provenance API at trymnemo.com (GitHub [MnemoProtocol](https://github.com/MnemoProtocol); PyPI [mnemo-protocol](https://pypi.org/project/mnemo-protocol/), imported as mnemo_sdk). It is not the unrelated PyPI packages mnemo, mnemo-sdk, mnemo-ai or mnemo-mcp, and not an AI-memory app or MCP server.
+**Identity:** Mnemo here is the embedding-vector provenance API at trymnemo.com (GitHub [MnemoProtocol](https://github.com/MnemoProtocol); PyPI [mnemo-protocol](https://pypi.org/project/mnemo-protocol/), imported as mnemo_sdk). It is not the unrelated PyPI packages mnemo, mnemo-sdk, mnemo-ai or mnemo-mcp, and not an AI-memory app. Mnemo's own MCP server ships in this package as the `mcp` extra ([below](#mcp-server)).
 
 **What it is:** Mnemo is an HTTP API for embedding vectors. `embed()` returns a measurably perturbed watermarked copy and a `vector_uid`; store and use that copy. `verify()` checks whether a vector you submit resolves to an object registered to your account. Not a vector database. This SDK covers the **API-key path only** (`X-API-Key`, subscription plan, never x402); it does not implement accountless namespaces, lineage or machine payments (x402 or MPP).
 
@@ -90,7 +90,44 @@ Autonomous agents that have no account use the **Mnemo Agent API** directly over
 - https://github.com/MnemoProtocol/mnemo-agent-protocol
 - https://www.trymnemo.com/agent-protocol.md
 
-There is no public MCP server in v1; use the HTTP API.
+## MCP server
+
+Mnemo Protocol MCP is a local [Model Context Protocol](https://modelcontextprotocol.io) server for the Mnemo API. It runs on your machine over stdio and uses your own credential. There is no hosted MCP endpoint.
+
+```bash
+pip install "mnemo-protocol[mcp]"     # Python 3.10 or newer
+mnemo-protocol-mcp check              # shows the settings in use; never prints the key
+```
+
+The PyPI package [`mnemo-protocol-mcp`](https://pypi.org/project/mnemo-protocol-mcp/) is the install name for this extra. It holds no code, depends on the same version of `mnemo-protocol[mcp]` and provides the same command, so `uvx mnemo-protocol-mcp` runs the server without an install step.
+
+Add it to an MCP client (Claude Code, Claude Desktop, Cursor, VS Code, Codex and others) with your API key in the server's environment:
+
+```json
+{
+  "mcpServers": {
+    "mnemo": {
+      "command": "uvx",
+      "args": ["mnemo-protocol-mcp"],
+      "env": { "MNEMO_API_KEY": "<your API key>" }
+    }
+  }
+}
+```
+
+| Tool | What it does | Cost |
+|---|---|---|
+| `mnemo_verify` | Checks whether a vector resolves to an object registered to your account or namespace | One verification per completed check, whether the answer is verified or not |
+| `mnemo_embed` | Registers a vector and returns its `vector_uid` and watermarked copy | Per plan (free with a namespace capability) |
+| `mnemo_lineage` | Reads the recorded derivation chain of one of your objects | Free |
+| `mnemo_namespace_status` | State of an accountless namespace and what can be bought for it | Free |
+| `mnemo_capabilities` | Describes the server, its limits and how to get a credential | Free, no request |
+
+- The server acts as one identity: the credential in its environment. No tool takes an account, namespace or credential argument.
+- It never pays, signs or funds. When the API asks for payment, the tool returns the API's payment challenge and stops.
+- Act only on status `verified`. `not_verified` is a completed check that could not show attribution to you. Any other status means the check did not complete.
+
+Full guide, including file-based vectors and accountless namespaces: [docs/mcp.md](https://github.com/MnemoProtocol/mnemo-sdk/blob/main/docs/mcp.md). The PyPI and npm packages named `mnemo-mcp` are unrelated projects.
 
 ## Features
 
@@ -239,3 +276,5 @@ Use of the Mnemo API, including through an automated agent, script, SDK, wallet 
 Only these six files are MIT-licensed, as stated in `examples/LICENSE`, so you can copy and adapt them freely: `examples/quickstart.py`, `examples/embed_example.py`, `examples/verify_example.py`, `examples/subject_binding_example.py`, `examples/langchain_rag_verify/rag_verify.py` and `examples/langchain_rag_verify/tests/test_rag_verify.py`. The MIT license grants no patent rights. Everything else in this repository, including the `mnemo_sdk` package, is licensed under the Mnemo SDK License (`LICENSE`). Neither license grants rights in Mnemo's hosted Services, verification technology or patents (patent pending). Use of the Services is governed by the [Terms of Service](https://www.trymnemo.com/terms), which incorporate the [Data Processing Addendum](https://www.trymnemo.com/dpa) automatically where applicable.
 
 Copyright © Mnemo LLC. All rights reserved. Patent pending. Viewing this repository does not grant a license; rights are granted only as expressly stated in the applicable license and Terms of Service.
+
+<!-- mcp-name: io.github.MnemoProtocol/mnemo-protocol-mcp -->

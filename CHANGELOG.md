@@ -2,6 +2,22 @@
 
 Release dates are the UTC publish dates of the GitHub releases.
 
+## 3.2.0 (2026-12-04)
+
+Adds Mnemo Protocol MCP, a local MCP server, as an optional extra. `MnemoClient` and every existing call are unchanged; installing without the extra adds no dependency.
+
+- **New extra `mcp`:** `pip install "mnemo-protocol[mcp]"` (Python 3.10 or newer) installs the official MCP SDK and enables the new command `mnemo-protocol-mcp`, a stdio MCP server. It is a client of the public Mnemo API through `MnemoClient`; it contains no algorithm code and there is no hosted endpoint.
+- **New PyPI package `mnemo-protocol-mcp`:** the install name of the server, released from this repository at the same version. It holds no code: it depends on `mnemo-protocol[mcp]` at exactly its own version and provides the same command, so `uvx mnemo-protocol-mcp` and `pip install mnemo-protocol-mcp` work.
+- **Five tools:** `mnemo_verify`, `mnemo_embed`, `mnemo_lineage`, `mnemo_namespace_status`, `mnemo_capabilities`. Inputs are closed schemas with size limits. Every result has one `status`; a check that did not complete is never reported as `not_verified`.
+- **One identity, from the environment:** `MNEMO_API_KEY`, or a namespace capability in `MNEMO_CAPABILITY_FILE` / `MNEMO_CAPABILITY`. No tool takes a credential, account, namespace or payment argument. Request headers are a fixed set (the only caller-supplied value is a validated `idempotency_key` for a verify), redirects are not followed, and each request uses its own connection.
+- **Strict answers:** only an HTTP 200 whose `verified` field is JSON `true` or `false` is a verdict; each request has one overall deadline (`MNEMO_MCP_TIMEOUT`, default 30 seconds, counted from its start) that interrupts it once its connection is open, whether it is in the TLS handshake, sending, or reading the response headers or body, and response bodies are read under a 1 MiB cap; `.netrc` and cookies are never used, and only an http or https proxy from `HTTPS_PROXY` is accepted.
+- **No payment:** the server never pays, signs or funds. A `402` is returned as status `payment_required` with the API's own payment challenge as data.
+- **No parent on embed:** `mnemo_embed` does not record a derivation.
+- **Optional file access:** with `MNEMO_MCP_VECTOR_DIR` set, vectors are read from and written to that one directory by file name (never overwriting), so a vector does not have to pass through the conversation.
+- **Helper commands:** `mnemo-protocol-mcp check` shows the settings in use without printing the credential; `mnemo-protocol-mcp namespace create` creates an accountless namespace and stores its capability in a file only the user can read.
+- Docs: `docs/mcp.md`; README, `llms.txt`, `agent-manifest.json` and `context7.json` now describe the MCP server instead of saying there is none. `server.json` describes the server for the MCP registry.
+- CI: a new job runs the MCP tests with the extra installed and fails if they are skipped. The build job also builds `mnemo-protocol-mcp`, checks that it holds no code and that its version and dependency pin match, and runs its command from the built wheels. `publish.yml` publishes both packages from one release, `mnemo-protocol-mcp` first.
+
 ## 3.1.4 (2026-11-09)
 
 Security and correctness patch. No change to the API calls the SDK makes, the request bodies, authentication, or the `verify()` / `embed()` return types.

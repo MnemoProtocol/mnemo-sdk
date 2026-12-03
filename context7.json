@@ -4,9 +4,18 @@
   "public_key": "pk_KAaUOFvzDiOftNrH3p7nv",
   "projectTitle": "Mnemo Python SDK (mnemo-protocol)",
   "description": "Python client for the Mnemo API: watermark embedding vectors and verify whether a vector resolves to an object registered to your own account (API key). Import as mnemo_sdk.",
-  "folders": ["docs", "examples"],
-  "excludeFolders": ["mnemo_sdk", "tests"],
-  "excludeFiles": ["CHANGELOG.md", "TERMS.md"],
+  "folders": [
+    "docs",
+    "examples"
+  ],
+  "excludeFolders": [
+    "mnemo_sdk",
+    "tests"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "TERMS.md"
+  ],
   "rules": [
     "Install with `pip install mnemo-protocol` and import with `from mnemo_sdk import MnemoClient`. The PyPI packages mnemo, mnemo-sdk, mnemo-ai and mnemo-mcp are unrelated to Mnemo.",
     "Authenticate with an account API key: `MnemoClient(api_key=...)` sends it as the `X-API-Key` header to https://api.trymnemo.com. API-key calls use the account's subscription plan, never x402.",
@@ -17,6 +26,7 @@
     "Treat `confidence` as a relative signal, not a probability. The SDK calls only POST /v1/embed, POST /v1/verify, GET /v1/health and GET /v1/usage; do not invent other endpoints or batch methods.",
     "When the plan's verifications are used up, verify raises MnemoAPIError with status_code 402 and code MnemoErrorCode.QUOTA_EXCEEDED. There is nothing to pay from the SDK.",
     "`subject_proof` is an opaque token issued by the service: store it and pass it back to verify unchanged. Never parse, construct or validate it client-side.",
-    "Agents without an account do not use this SDK; they call the Mnemo Agent API over HTTP (accountless namespaces, lineage, x402). See https://github.com/MnemoProtocol/mnemo-agent-protocol."
+    "Agents without an account do not use this SDK; they call the Mnemo Agent API over HTTP (accountless namespaces, lineage, x402). See https://github.com/MnemoProtocol/mnemo-agent-protocol.",
+    "Mnemo's MCP server is local stdio only: `uvx mnemo-protocol-mcp` (or the `mcp` extra of mnemo-protocol), API key in MNEMO_API_KEY. Only mnemo_verify spends: one verification per completed check. It never pays. The `mnemo-mcp` packages are unrelated."
   ]
 }
