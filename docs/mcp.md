@@ -36,6 +36,13 @@ This is the fastest path. A new account includes a free trial: up to 10,000 veri
    claude mcp add mnemo --env MNEMO_API_KEY=<your API key> -- uvx mnemo-protocol-mcp
    ```
 
+   Or as a Claude Code plugin, which asks for the key and keeps it in your system's credential store:
+
+   ```
+   /plugin marketplace add MnemoProtocol/mnemo-sdk
+   /plugin install mnemo-protocol-mcp@mnemo-protocol
+   ```
+
    Clients configured with JSON (Claude Desktop, Cursor, VS Code and others):
 
    ```json

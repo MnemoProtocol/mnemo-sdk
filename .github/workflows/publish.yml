@@ -65,6 +65,11 @@ jobs:
             echo "::error::server.json must name mnemo-protocol-mcp at version $PV (found: $SV)"
             exit 1
           fi
+          CP=$(python3 -c "import json;p=json.load(open('plugins/mnemo-protocol-mcp/.claude-plugin/plugin.json'));m=json.load(open('plugins/mnemo-protocol-mcp/.mcp.json'));print(p['version'], ' '.join(m['mcpServers']['mnemo']['args']))")
+          if [ "$CP" != "$PV mnemo-protocol-mcp==$PV" ]; then
+            echo "::error::plugins/mnemo-protocol-mcp must have version $PV and launch mnemo-protocol-mcp==$PV (found: $CP)"
+            exit 1
+          fi
           if ! grep -qE "^## ${PV//./\\.}( |$)" CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no '## $PV' entry"
             exit 1

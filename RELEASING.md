@@ -14,8 +14,10 @@ exactly its own version and provides the same command.
 2. In the release PR, set the version in `pyproject.toml`,
    `mnemo_sdk/__init__.py`, `packages/mnemo-protocol-mcp/pyproject.toml`
    (its `version` and its `mnemo-protocol[mcp]==<version>` dependency) and
-   `server.json` (both `version` fields), and add a `## <version> (<date>)`
-   entry to `CHANGELOG.md`. CI and the release guard fail if they disagree.
+   `server.json` (both `version` fields) and the Claude Code plugin
+   (`plugins/mnemo-protocol-mcp/.claude-plugin/plugin.json` `version`, and the
+   `mnemo-protocol-mcp==<version>` argument in its `.mcp.json`), and add a
+   `## <version> (<date>)` entry to `CHANGELOG.md`. CI and the release guard fail if they disagree.
 3. Create a GitHub Release with tag `v<version>` on a commit that is on
    `main`. It must not be a draft or a prerelease.
 4. `publish.yml` runs:

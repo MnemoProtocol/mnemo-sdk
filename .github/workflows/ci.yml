@@ -140,6 +140,17 @@ jobs:
               sys.exit("version mismatch between pyproject.toml, mnemo_sdk/__init__.py and packages/mnemo-protocol-mcp")
           if pin not in companion:
               sys.exit(f"packages/mnemo-protocol-mcp must depend on exactly: {pin}")
+          # Claude Code plugin: its version and the server it launches move with the release.
+          import json
+          plugin = json.loads(pathlib.Path("plugins/mnemo-protocol-mcp/.claude-plugin/plugin.json").read_text())
+          servers = json.loads(pathlib.Path("plugins/mnemo-protocol-mcp/.mcp.json").read_text())["mcpServers"]
+          args = servers["mnemo"]["args"]
+          print(f"claude plugin={plugin['version']} launches={args}")
+          if plugin["version"] != pv or args != [f"mnemo-protocol-mcp=={pv}"]:
+              sys.exit(f"plugins/mnemo-protocol-mcp must have version {pv} and launch exactly mnemo-protocol-mcp=={pv}")
+          market = json.loads(pathlib.Path(".claude-plugin/marketplace.json").read_text())
+          if [p["source"] for p in market["plugins"]] != ["./plugins/mnemo-protocol-mcp"]:
+              sys.exit(".claude-plugin/marketplace.json must list exactly ./plugins/mnemo-protocol-mcp")
           PY
       - name: Build sdist and wheel
         run: python -m build
