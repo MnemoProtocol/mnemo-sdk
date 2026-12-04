@@ -2,7 +2,7 @@
 
 > Python client for the Mnemo API (PyPI `mnemo-protocol`, imported as `mnemo_sdk`). Mnemo gives embedding vectors a verifiable identity: embed a vector to get a measurably perturbed watermarked copy and a `vector_uid` (store that copy); verify checks whether a submitted vector resolves to an object registered to your own Mnemo account. The SDK authenticates with an account API key and uses that account's subscription plan. It does not implement accountless agent namespaces or machine payments (x402 or MPP).
 
-Mnemo here is the embedding-vector provenance API at trymnemo.com (GitHub MnemoProtocol; PyPI mnemo-protocol, imported as mnemo_sdk). It is not the unrelated PyPI packages mnemo, mnemo-sdk, mnemo-ai or mnemo-mcp, and not an AI-memory app or MCP server.
+Mnemo here is the embedding-vector provenance API at trymnemo.com (GitHub MnemoProtocol; PyPI mnemo-protocol, imported as mnemo_sdk). It is not the unrelated PyPI packages mnemo, mnemo-sdk, mnemo-ai or mnemo-mcp, and not an AI-memory app. Mnemo's own MCP server is the `mcp` extra of mnemo-protocol (command `mnemo-protocol-mcp`); the PyPI package mnemo-protocol-mcp is its install name.
 
 API base: https://api.trymnemo.com
 
@@ -95,7 +95,7 @@ Single dependency: `requests`. No local algorithm code. All watermarking is serv
 
 ## Not in v1
 
-- MCP: planned; there is no public MCP server. Use the HTTP API.
+- A hosted (remote) MCP endpoint. The MCP server is local stdio only: `uvx mnemo-protocol-mcp`, or `pip install "mnemo-protocol[mcp]"` and the command `mnemo-protocol-mcp`, credential in `MNEMO_API_KEY`. Tools: mnemo_verify (spends one verification per completed check), mnemo_embed, mnemo_lineage, mnemo_namespace_status, mnemo_capabilities. It never pays. See docs/mcp.md.
 - Batch embed/verify.
 
 ## Resources

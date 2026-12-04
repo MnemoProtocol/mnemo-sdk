@@ -7,10 +7,13 @@ name: Publish to PyPI
 #      tagged commit is on main, and the release is not a draft or prerelease.
 #   2. ci: the full CI workflow (tests on 3.9-3.13, numpy extra, build and
 #      package checks, security checks) passes on the exact tagged commit.
-#   3. build: one sdist + wheel is built from the tagged commit and checked.
-#   4. publish: runs in the "pypi" environment. Configure that environment
-#      with a required reviewer and a v* tag deployment policy (RELEASING.md),
-#      so the upload waits for an explicit human approval.
+#   3. build: one sdist + wheel of mnemo-protocol, and one of its companion
+#      mnemo-protocol-mcp, are built from the tagged commit and checked.
+#   4. publish-mcp, then publish: each runs in the "pypi" environment.
+#      Configure that environment with a required reviewer and a v* tag
+#      deployment policy (RELEASING.md), so each upload waits for an explicit
+#      human approval. mnemo-protocol-mcp is uploaded first, so that its name
+#      is Mnemo's before mnemo-protocol's description tells users to run it.
 # PyPI uploads cannot be deleted. A bad release is yanked and replaced by a
 # new patch version.
 
@@ -52,6 +55,16 @@ jobs:
             echo "::error::tag must be v<version> and match pyproject.toml and mnemo_sdk.__version__"
             exit 1
           fi
+          CV=$(python3 -c "import re,pathlib;print(re.search(r'^version\s*=\s*\"([^\"]+)\"',pathlib.Path('packages/mnemo-protocol-mcp/pyproject.toml').read_text(),re.M).group(1))")
+          if [ "$CV" != "$PV" ] || ! grep -qF "dependencies = [\"mnemo-protocol[mcp]==$PV\"]" packages/mnemo-protocol-mcp/pyproject.toml; then
+            echo "::error::packages/mnemo-protocol-mcp must have version $PV and depend on exactly mnemo-protocol[mcp]==$PV"
+            exit 1
+          fi
+          SV=$(python3 -c "import json;d=json.load(open('server.json'));print(d['version'], d['packages'][0]['version'], d['packages'][0]['identifier'])")
+          if [ "$SV" != "$PV $PV mnemo-protocol-mcp" ]; then
+            echo "::error::server.json must name mnemo-protocol-mcp at version $PV (found: $SV)"
+            exit 1
+          fi
           if ! grep -qE "^## ${PV//./\\.}( |$)" CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no '## $PV' entry"
             exit 1
@@ -88,18 +101,61 @@ jobs:
           python -m pip install build twine
       - name: Build package
         run: python -m build
+      - name: Build the companion package mnemo-protocol-mcp
+        run: python -m build --outdir dist-mcp packages/mnemo-protocol-mcp
       - name: twine check (strict)
-        run: python -m twine check --strict dist/*
+        run: python -m twine check --strict dist/* dist-mcp/*
+      - name: The files to upload are what a release may upload
+        run: python .github/scripts/check_dist.py dist dist-mcp
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
           if-no-files-found: error
+      - name: Upload companion artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-mcp
+          path: dist-mcp/
+          if-no-files-found: error
+
+  publish-mcp:
+    # mnemo-protocol-mcp is uploaded FIRST. The documentation of this release
+    # tells users to run `uvx mnemo-protocol-mcp` with their API key, so the
+    # name must belong to Mnemo before mnemo-protocol carries that instruction
+    # to PyPI. Until mnemo-protocol is uploaded by the next job, installing
+    # mnemo-protocol-mcp fails to resolve its dependency, which is harmless.
+    # It is a separate PyPI project with the same trusted publisher
+    # (RELEASING.md).
+    name: publish mnemo-protocol-mcp to PyPI (needs approval in the pypi environment)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/mnemo-protocol-mcp/
+    permissions:
+      id-token: write
+    steps:
+      - name: Download artifact
+        # Pinned to a commit: this job holds the OIDC id-token.
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist-mcp
+          path: dist/
+
+      - name: Publish to PyPI
+        # Pinned to the v1.14.3 commit: this job holds the OIDC id-token.
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          # A re-run after a partial upload must not stop at the file that is
+          # already there. The files are the checked artifacts of this run.
+          skip-existing: true
 
   publish:
-    name: publish to PyPI (needs approval in the pypi environment)
-    needs: build
+    name: publish mnemo-protocol to PyPI (needs approval in the pypi environment)
+    needs: publish-mcp
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -109,11 +165,16 @@ jobs:
       id-token: write
     steps:
       - name: Download artifact
-        uses: actions/download-artifact@v4
+        # Pinned to a commit: this job holds the OIDC id-token.
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: dist
           path: dist/
 
       - name: Publish to PyPI
-        # Pinned to the v1.14.3 commit: this step holds the OIDC id-token.
+        # Pinned to the v1.14.3 commit: this job holds the OIDC id-token.
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          # A re-run after a partial upload must not stop at the file that is
+          # already there. The files are the checked artifacts of this run.
+          skip-existing: true

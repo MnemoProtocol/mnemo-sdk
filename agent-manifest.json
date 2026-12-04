@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "name": "Mnemo Python SDK",
   "package": "mnemo-protocol",
-  "version": "3.1.4",
+  "version": "3.2.0",
   "description": "Python client for the Mnemo API: get a measurably perturbed watermarked copy of an embedding vector, then check whether a vector resolves to an object registered to your Mnemo account. Authenticates with an account API key; does not implement accountless agent namespaces or machine payments (x402 or MPP).",
   "homepage": "https://www.trymnemo.com",
   "api_base": "https://api.trymnemo.com",
@@ -104,8 +104,23 @@
     "note": "Passed through to the server unchanged on embed."
   },
 
+  "mcp_server": {
+    "name": "Mnemo Protocol MCP",
+    "install": "pip install \"mnemo-protocol[mcp]\"",
+    "run_without_install": "uvx mnemo-protocol-mcp",
+    "pypi_install_name": "mnemo-protocol-mcp",
+    "command": "mnemo-protocol-mcp",
+    "transport": "stdio (local); there is no hosted MCP endpoint",
+    "python": ">=3.10",
+    "credential_env": ["MNEMO_API_KEY", "MNEMO_CAPABILITY_FILE", "MNEMO_CAPABILITY"],
+    "tools": ["mnemo_verify", "mnemo_embed", "mnemo_lineage", "mnemo_namespace_status", "mnemo_capabilities"],
+    "spends": "mnemo_verify consumes one verification per completed check; the server never pays, signs or funds",
+    "docs": "https://github.com/MnemoProtocol/mnemo-sdk/blob/main/docs/mcp.md",
+    "unrelated": "The PyPI and npm packages named mnemo-mcp are other projects"
+  },
+
   "not_in_v1": [
-    "MCP (planned; there is no public MCP server — use the HTTP API)",
+    "a hosted (remote) MCP endpoint; the MCP server is local stdio only",
     "batch embed/verify (no batch endpoints or SDK methods)"
   ],
 

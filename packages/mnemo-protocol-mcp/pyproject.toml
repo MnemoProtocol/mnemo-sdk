@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+# The install name of Mnemo Protocol MCP. This distribution holds no code: it
+# depends on the same version of mnemo-protocol with its mcp extra and exposes
+# that package's command, so `uvx mnemo-protocol-mcp` and
+# `pip install mnemo-protocol-mcp` work. The server itself is mnemo_sdk.mcp.
+[project]
+name = "mnemo-protocol-mcp"
+version = "3.2.0"
+description = "Mnemo Protocol MCP: a local stdio MCP server for the Mnemo API. Verify whether an embedding vector resolves to an object registered to your own account."
+license = "LicenseRef-Mnemo-SDK-2.0"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Mnemo LLC" }]
+keywords = [
+    "mcp",
+    "model context protocol",
+    "embeddings",
+    "vector provenance",
+    "embedding provenance",
+    "mnemo",
+    "trymnemo",
+]
+dependencies = ["mnemo-protocol[mcp]==3.2.0"]
+classifiers = [
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.scripts]
+mnemo-protocol-mcp = "mnemo_sdk.mcp:main"
+
+[project.urls]
+Homepage = "https://www.trymnemo.com"
+Documentation = "https://github.com/MnemoProtocol/mnemo-sdk/blob/main/docs/mcp.md"
+Source = "https://github.com/MnemoProtocol/mnemo-sdk"
+Issues = "https://github.com/MnemoProtocol/mnemo-sdk/issues"
+Security = "https://github.com/MnemoProtocol/mnemo-sdk/blob/main/SECURITY.md"
+Changelog = "https://github.com/MnemoProtocol/mnemo-sdk/blob/main/CHANGELOG.md"
+License = "https://github.com/MnemoProtocol/mnemo-sdk/blob/main/LICENSE"
+
+# A wheel with metadata only: the entry point above and the dependency.
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.sdist]
+include = ["/LICENSE", "/README.md", "/pyproject.toml"]

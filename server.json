@@ -1,0 +1,45 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.MnemoProtocol/mnemo-protocol-mcp",
+  "title": "Mnemo Protocol MCP",
+  "description": "Verify whether an embedding vector resolves to an object registered to your Mnemo account.",
+  "version": "3.2.0",
+  "websiteUrl": "https://www.trymnemo.com",
+  "repository": {
+    "url": "https://github.com/MnemoProtocol/mnemo-sdk",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "mnemo-protocol-mcp",
+      "version": "3.2.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MNEMO_API_KEY",
+          "description": "Mnemo account API key. Set this or MNEMO_CAPABILITY_FILE.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "MNEMO_CAPABILITY_FILE",
+          "description": "Path to a file holding an accountless namespace capability (created by `mnemo-protocol-mcp namespace create`).",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "filepath"
+        },
+        {
+          "name": "MNEMO_MCP_VECTOR_DIR",
+          "description": "Optional directory for reading and writing vectors as files.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "filepath"
+        }
+      ]
+    }
+  ]
+}

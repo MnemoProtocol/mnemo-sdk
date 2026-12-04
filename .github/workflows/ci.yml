@@ -60,6 +60,57 @@ jobs:
       - name: Run tests
         run: python -m pytest -q -p no:cacheprovider
 
+  test-mcp:
+    name: MCP server tests (Python ${{ matrix.python-version }})
+    # The mcp extra needs Python 3.10+. MNEMO_REQUIRE_MCP=1 turns a missing MCP
+    # SDK into a failure, and the count check fails the job if the end-to-end
+    # stdio tests were skipped or deselected.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package with the mcp extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev,mcp]"
+      - name: Run the MCP tests (none may be skipped)
+        env:
+          MNEMO_REQUIRE_MCP: "1"
+        run: |
+          python -m pytest -q -p no:cacheprovider -rs \
+            tests/test_mcp_tools.py tests/test_mcp_config.py tests/test_mcp_stdio.py \
+            tests/test_mcp_hardening.py \
+            --junitxml=/tmp/mcp-tests.xml
+          python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse("/tmp/mcp-tests.xml").getroot()
+          suite = root if root.tag == "testsuite" else root.find("testsuite")
+          tests, skipped = int(suite.get("tests")), int(suite.get("skipped"))
+          stdio = [c for c in suite.iter("testcase") if "test_mcp_stdio" in c.get("classname", "")]
+          print(f"tests={tests} skipped={skipped} stdio={len(stdio)}")
+          sys.exit(0 if skipped == 0 and len(stdio) >= 6 else "MCP tests were skipped or missing")
+          PY
+      - name: The command starts and reports its version
+        run: mnemo-protocol-mcp --version
+      - name: Dependency vulnerability audit (with the mcp extra)
+        run: |
+          python -m venv /tmp/runtime-mcp
+          /tmp/runtime-mcp/bin/python -m pip install --upgrade pip
+          /tmp/runtime-mcp/bin/python -m pip install ".[mcp]"
+          # Before Python 3.12, venv seeds setuptools. It is the venv's own
+          # tooling, not a dependency of this package, so it is not audited.
+          /tmp/runtime-mcp/bin/python -m pip uninstall -y setuptools
+          python -m pip install pip-audit
+          SITE=$(/tmp/runtime-mcp/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+          pip-audit --path "$SITE" --progress-spinner off
+
   build:
     name: build and package checks
     runs-on: ubuntu-latest
@@ -81,13 +132,21 @@ jobs:
           init = pathlib.Path("mnemo_sdk/__init__.py").read_text()
           pv = re.search(r'^version\s*=\s*"([^"]+)"', pyproject, re.M).group(1)
           iv = re.search(r'^__version__\s*=\s*"([^"]+)"', init, re.M).group(1)
-          print(f"pyproject={pv} __version__={iv}")
-          sys.exit(0 if pv == iv else "version mismatch between pyproject.toml and mnemo_sdk/__init__.py")
+          companion = pathlib.Path("packages/mnemo-protocol-mcp/pyproject.toml").read_text()
+          cv = re.search(r'^version\s*=\s*"([^"]+)"', companion, re.M).group(1)
+          pin = f'dependencies = ["mnemo-protocol[mcp]=={pv}"]'
+          print(f"pyproject={pv} __version__={iv} mnemo-protocol-mcp={cv}")
+          if not (pv == iv == cv):
+              sys.exit("version mismatch between pyproject.toml, mnemo_sdk/__init__.py and packages/mnemo-protocol-mcp")
+          if pin not in companion:
+              sys.exit(f"packages/mnemo-protocol-mcp must depend on exactly: {pin}")
           PY
       - name: Build sdist and wheel
         run: python -m build
+      - name: Build the companion package mnemo-protocol-mcp
+        run: python -m build --outdir dist-mcp packages/mnemo-protocol-mcp
       - name: twine check (strict)
-        run: python -m twine check --strict dist/*
+        run: python -m twine check --strict dist/* dist-mcp/*
       - name: Wheel contains only the public package
         run: |
           python - <<'PY'
@@ -110,6 +169,20 @@ jobs:
           python -m venv /tmp/wheelcheck
           /tmp/wheelcheck/bin/pip install dist/*.whl
           cd /tmp && /tmp/wheelcheck/bin/python -c "import mnemo_sdk; print('import OK', mnemo_sdk.__version__)"
+      - name: Built distributions are what a release may upload
+        # The same script runs in publish.yml on the exact files it uploads.
+        run: python .github/scripts/check_dist.py dist dist-mcp
+      - name: Install mnemo-protocol-mcp from the built wheels and run its command
+        # The companion depends on this exact version of mnemo-protocol, which
+        # is not on PyPI before a release: both come from the wheels built
+        # above, the MCP SDK from PyPI.
+        run: |
+          python -m venv /tmp/companioncheck
+          /tmp/companioncheck/bin/pip install --find-links dist --find-links dist-mcp mnemo-protocol-mcp
+          cd /tmp
+          /tmp/companioncheck/bin/mnemo-protocol-mcp --version
+          /tmp/companioncheck/bin/pip show mnemo-protocol mnemo-protocol-mcp | grep -E '^(Name|Version|Requires):'
+          /tmp/companioncheck/bin/pip check
 
   security:
     name: security checks
@@ -147,7 +220,7 @@ jobs:
           )
           FOUND=0
           for token in "${FORBIDDEN[@]}"; do
-            if grep -rnE "$token" mnemo_sdk/ examples/ docs/ README.md llms.txt agent-manifest.json pyproject.toml; then
+            if grep -rnE "$token" mnemo_sdk/ examples/ docs/ packages/ README.md llms.txt agent-manifest.json pyproject.toml server.json; then
               echo "::error::forbidden token: $token"
               FOUND=1
             fi
@@ -200,7 +273,7 @@ jobs:
   gate:
     name: CI gate
     if: always()
-    needs: [test, test-numpy, build, security, example-langchain]
+    needs: [test, test-numpy, test-mcp, build, security, example-langchain]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
