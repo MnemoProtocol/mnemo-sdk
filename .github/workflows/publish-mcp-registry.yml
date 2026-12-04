@@ -1,0 +1,92 @@
+name: Publish to the MCP Registry
+
+# Manual. Publishes the server.json of a released tag to the official MCP
+# Registry (registry.modelcontextprotocol.io), which stores metadata only.
+# Run it after "Publish to PyPI" has uploaded that version: the registry
+# checks the mcp-name line in the PyPI description of mnemo-protocol-mcp.
+#
+# Authentication is GitHub Actions OIDC. No secret is stored or passed: the
+# registry accepts this repository's identity for io.github.MnemoProtocol/*.
+# The publisher tool is pinned to a release and its signature is verified
+# before it runs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, for example v3.2.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-mcp-registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish server.json to the MCP Registry
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # OIDC identity for the registry login
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: Tag, server.json and PyPI agree
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag must look like v3.2.0"
+            exit 1
+          fi
+          V="${TAG#v}"
+          SV=$(python3 -c "import json;d=json.load(open('server.json'));print(d['name'], d['version'], d['packages'][0]['registryType'], d['packages'][0]['identifier'], d['packages'][0]['version'])")
+          if [ "$SV" != "io.github.MnemoProtocol/mnemo-protocol-mcp $V pypi mnemo-protocol-mcp $V" ]; then
+            echo "::error::server.json at $TAG must describe mnemo-protocol-mcp $V (found: $SV)"
+            exit 1
+          fi
+          curl --fail --silent --show-error --output pypi.json "https://pypi.org/pypi/mnemo-protocol-mcp/$V/json" || {
+            echo "::error::mnemo-protocol-mcp $V is not on PyPI; run Publish to PyPI first"
+            exit 1
+          }
+          python3 - <<'PY'
+          import json, sys
+          text = json.load(open("pypi.json"))["info"]["description"] or ""
+          if "mcp-name: io.github.MnemoProtocol/mnemo-protocol-mcp" not in text:
+              sys.exit("the PyPI description of mnemo-protocol-mcp has no mcp-name line")
+          print("OK: PyPI description carries the mcp-name line")
+          PY
+          rm -f pypi.json
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$RUNNER_TEMP/$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$RUNNER_TEMP/$archive"
+          tar xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+
+      - name: Log in to the MCP Registry with this repository's identity
+        run: '"$RUNNER_TEMP/mcp-publisher" login github-oidc'
+
+      - name: Publish server.json
+        run: '"$RUNNER_TEMP/mcp-publisher" publish'

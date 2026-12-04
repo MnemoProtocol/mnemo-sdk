@@ -89,7 +89,11 @@ description of `mnemo-protocol-mcp` must contain the line
 `packages/mnemo-protocol-mcp/README.md`).
 
 Publish only after `mnemo-protocol-mcp` is on PyPI at the version in
-`server.json`, from a checkout of the release tag, as an organization Owner,
-with the registry's `mcp-publisher` tool: log in with GitHub, then
-`mcp-publisher publish`. A registry entry cannot be deleted, only marked
-deprecated or deleted in its status.
+`server.json`: run the workflow "Publish to the MCP Registry"
+(`publish-mcp-registry.yml`, Actions → Run workflow) with the release tag,
+for example `v3.2.0`. It checks that the tag, `server.json` and PyPI agree,
+verifies the signature of the registry's `mcp-publisher` tool, logs in with
+this repository's GitHub Actions identity (no token or secret) and
+publishes. The registry's browser login cannot publish to an organization
+name, which is why this is a workflow. A registry entry cannot be deleted,
+only marked deprecated or deleted in its status.
