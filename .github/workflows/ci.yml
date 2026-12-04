@@ -104,6 +104,9 @@ jobs:
           python -m venv /tmp/runtime-mcp
           /tmp/runtime-mcp/bin/python -m pip install --upgrade pip
           /tmp/runtime-mcp/bin/python -m pip install ".[mcp]"
+          # Before Python 3.12, venv seeds setuptools. It is the venv's own
+          # tooling, not a dependency of this package, so it is not audited.
+          /tmp/runtime-mcp/bin/python -m pip uninstall -y setuptools
           python -m pip install pip-audit
           SITE=$(/tmp/runtime-mcp/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
           pip-audit --path "$SITE" --progress-spinner off
