@@ -2,6 +2,10 @@
 
 Release dates are the UTC publish dates of the GitHub releases.
 
+## Unreleased
+
+- **Claude Code plugin:** this repository is also a Claude Code plugin marketplace (`/plugin marketplace add MnemoProtocol/mnemo-sdk`, then `/plugin install mnemo-protocol-mcp@mnemo-protocol`). The plugin launches the released server, pinned to the same version, and asks for the API key when it is enabled. No change to the packages on PyPI.
+
 ## 3.2.0 (2026-12-04)
 
 Adds Mnemo Protocol MCP, a local MCP server, as an optional extra. `MnemoClient` and every existing call are unchanged; installing without the extra adds no dependency.

@@ -1,0 +1,16 @@
+{
+  "name": "mnemo-protocol",
+  "owner": {
+    "name": "Mnemo Protocol"
+  },
+  "metadata": {
+    "description": "Mnemo Protocol plugins for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "mnemo-protocol-mcp",
+      "source": "./plugins/mnemo-protocol-mcp",
+      "description": "Verify whether an embedding vector resolves to an object registered to your Mnemo account."
+    }
+  ]
+}
